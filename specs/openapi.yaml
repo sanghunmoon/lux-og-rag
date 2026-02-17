@@ -1,0 +1,146 @@
+openapi: 3.1.0
+info:
+  title: OG-RAG Studio API
+  version: 0.1.0
+servers:
+  - url: https://api.example.com
+paths:
+  /v1/domains:
+    post:
+      summary: Create domain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: OK
+  /v1/domains/{domain_id}/ontologies:
+    post:
+      summary: Upload ontology version
+      parameters:
+        - name: domain_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jsonld, version_label]
+              properties:
+                jsonld: { type: string }
+                version_label: { type: string }
+      responses:
+        '200':
+          description: Ontology created
+  /v1/domains/{domain_id}/documents:
+    post:
+      summary: Upload document
+      parameters:
+        - name: domain_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200': { description: Uploaded }
+  /v1/domains/{domain_id}/jobs/map-ontology:
+    post:
+      summary: Start ontology mapping
+      parameters:
+        - name: domain_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ontology_version_id, chunk_size_tokens, llm_model]
+              properties:
+                ontology_version_id: { type: string }
+                chunk_size_tokens: { type: integer }
+                llm_model: { type: string }
+      responses:
+        '200': { description: Job queued }
+  /v1/domains/{domain_id}/jobs/build-hypergraph:
+    post:
+      summary: Build hypergraph from mapping run
+      parameters:
+        - name: domain_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mapping_run_id, embed_model, graph_label]
+              properties:
+                mapping_run_id: { type: string }
+                embed_model: { type: string }
+                graph_label: { type: string }
+      responses:
+        '200': { description: Job queued }
+  /v1/chat/sessions/{session_id}/messages:
+    post:
+      summary: Ask question with OG-RAG retrieval
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message, retrieval]
+              properties:
+                message: { type: string }
+                retrieval:
+                  type: object
+                  properties:
+                    method: { type: string, enum: [ograg, rag] }
+                    k: { type: integer, default: 5 }
+                    L: { type: integer, default: 5 }
+                ruleset_id:
+                  type: [string, 'null']
+                return_trace:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Streamed answer and final trace envelope
+  /v1/traces/{trace_id}:
+    get:
+      summary: Get explainability trace
+      parameters:
+        - name: trace_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Trace details }
