@@ -14,6 +14,42 @@ OG-RAG Studio starter for building an ontology-grounded RAG service.
 
 ## Quick start
 ```bash
-python -m pip install -U pytest
-pytest
+uv sync --dev
+uv run pytest
 ```
+
+## Local PostgreSQL (pgvector) setup
+```bash
+docker compose up -d postgres
+docker compose ps
+```
+
+Connection info:
+- host: `localhost`
+- port: `5433`
+- db: `og_rag`
+- user/password: `og_rag` / `og_rag`
+
+Schema bootstrap:
+- `db/postgres_pgvector.sql` is auto-applied on first container init.
+
+Quick verification:
+```bash
+PGPASSWORD=og_rag psql -h localhost -p 5433 -U og_rag -d og_rag -c "SELECT extname FROM pg_extension WHERE extname='vector';"
+PGPASSWORD=og_rag psql -h localhost -p 5433 -U og_rag -d og_rag -c "SELECT COUNT(*) AS table_count FROM information_schema.tables WHERE table_schema='public';"
+uv run pytest tests/test_postgres_integration.py
+```
+
+## Real paper data demo (arXiv)
+```bash
+uv run python examples/paper_ontology_demo.py \
+  --query "retrieval augmented generation" \
+  --question "Which papers discuss improving retrieval quality?" \
+  --max-results 3
+```
+
+What it does:
+- fetches public paper metadata/abstracts from arXiv API
+- maps papers into ontology-aware `FactualBlock` objects
+- flattens them into hyperedges/hypernodes
+- runs OG-RAG retrieval and prints LLM-ready context with provenance

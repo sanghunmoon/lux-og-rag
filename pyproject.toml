@@ -11,3 +11,9 @@ requires-python = ">=3.10"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 addopts = "-q"
+
+[dependency-groups]
+dev = [
+    "psycopg[binary]>=3.3.2",
+    "pytest>=9.0.2",
+]

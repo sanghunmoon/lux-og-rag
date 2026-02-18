@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: lux-og-rag-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: og_rag
+      POSTGRES_USER: og_rag
+      POSTGRES_PASSWORD: og_rag
+    ports:
+      - "5433:5432"
+    volumes:
+      - og_rag_pgdata:/var/lib/postgresql/data
+      - ./db/postgres_pgvector.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U og_rag -d og_rag"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  og_rag_pgdata:
